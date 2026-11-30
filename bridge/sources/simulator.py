@@ -1,4 +1,4 @@
-"""Fake plant data for demos and for testing the TV before any real system is connected."""
+"""Fake plant data for demos and for testing the map before any real system is connected."""
 from __future__ import annotations
 
 import random

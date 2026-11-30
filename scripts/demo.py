@@ -1,7 +1,7 @@
 """Build a demo plant: a generated DXF floor plan, outlines, parts, orders and 30 days of history.
 
-    python -m scripts.demo            # creates data/ and data/bridge.demo.yaml
-Then run the server and the simulator bridge (see README).
+Normally started by run_demo.py, which uses the demo-data/ folder.
+It refuses to wipe a data folder that is not named like "demo".
 """
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ import json
 import math
 import random
 import shutil
+import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -72,6 +73,9 @@ def make_dxf(path: Path):
 def main():
     data = db.DATA_DIR
     if data.exists():
+        # Never wipe real data: only folders named like "demo-data" may be rebuilt.
+        if "demo" not in data.name.lower() and "--force" not in sys.argv:
+            sys.exit(f"Refusing to wipe {data}. Point PLANTMAP_DATA at a demo folder (run_demo.py does this) or pass --force.")
         shutil.rmtree(data)
     db._conn = None
     db.get()

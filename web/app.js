@@ -273,6 +273,7 @@ function onTap(ev, target) {
 
 function select(id, { zoom = false } = {}) {
   S.selected = id;
+  try { history.replaceState(null, "", id ? "#" + encodeURIComponent(id) : location.pathname + location.search); } catch (e) {}
   S.metric = null;
   S.editHandles = null;
   renderAssets();
@@ -303,7 +304,7 @@ function renderOverview() {
   const full = S.live.storage.filter(s => s.pct != null && s.pct >= 90);
   const concerns = (S.plan?.concerns || []).filter(c => c.level !== "info").slice(0, 6);
   panel.innerHTML = `
-    <h1>Plant overview</h1><div class="sub">Tap any machine, rack or area for details.</div>
+    <h1>Plant overview</h1><div class="sub">Click any machine, rack or area for details.</div>
     <section><div class="summary-counts">
       ${["running", "idle", "setup", "down", "maintenance", "offline"].map(k => `<div class="tile"><div class="k" style="color:${STATUS[k].hex}">${STATUS[k].icon} ${STATUS[k].label}</div><div class="v">${counts[k] || 0}</div></div>`).join("")}
     </div></section>
@@ -448,7 +449,7 @@ function showEditBar(editingShape) {
 }
 function startDraw(type) {
   S.drawing = { type, points: [] }; S.editHandles = null;
-  $("drawHint").textContent = type === "rect" ? "Tap two opposite corners." : "Tap each corner of the outline, then press Finish shape. Pinch or drag to move the map.";
+  $("drawHint").textContent = type === "rect" ? "Click two opposite corners." : "Click each corner of the outline, then press Finish shape. Drag to move the map, scroll or pinch to zoom.";
   showEditBar(false); renderEditHandles();
 }
 function addDrawPoint(pt) {
@@ -535,7 +536,7 @@ async function layersDialog() {
   const r = await api("/api/layout/layers");
   if (!r.layers.length) { toast("Layers are only available for DXF uploads"); return; }
   const hidden = new Set(r.hidden);
-  modal(`<h3>CAD layers</h3><p class="muted">Untick layers you do not need on the TV (dimensions, text, hatching, furniture). Fewer layers draw faster.</p>
+  modal(`<h3>CAD layers</h3><p class="muted">Untick layers you do not need on screen (dimensions, text, hatching, furniture). Fewer layers draw faster.</p>
     <div class="layer-list">${r.layers.map(l => `<label><input type="checkbox" value="${esc(l.name)}" ${hidden.has(l.name) ? "" : "checked"}> ${esc(l.name)} <span class="muted small">(${l.entities})</span></label>`).join("")}</div>
     <div class="actions"><button class="btn" id="lCancel">Cancel</button><button class="btn primary" id="lApply">Apply</button></div>`);
   $("lCancel").onclick = closeModal;
@@ -703,7 +704,7 @@ function renderGantt(res) {
           `<div class="job ${j.current ? "current" : ""} ${st}" style="left:${X(s + co)}%;width:${Math.max(X(e) - X(s + co), .4)}%" title="${esc(j.part)} x ${fmt(j.qty)}${j.order ? " for order #" + j.order : " (current job)"}\n${new Date(s).toLocaleString()} to ${new Date(e).toLocaleString()}">${esc(j.part)}</div>`; }).join("")}
       ${S.plan.orders.filter(o => o.machine === m.id).map(o => `<div class="duemark" style="left:${X(new Date(o.due).getTime())}%" title="Order #${o.id} due"></div>`).join("")}
     </div></div>`).join("") +
-    `<div class="muted small" style="margin-top:8px">Grey = current job, hatched = changeover, red line = delivery deadline. Tap a bar for details.</div>`;
+    `<div class="muted small" style="margin-top:8px">Grey = current job, hatched = changeover, red line = delivery deadline. Click a bar for details.</div>`;
   box.querySelectorAll("[title]").forEach(n => n.onclick = () => toast(n.title.replace("\n", " · "), 5000));
 }
 $("orderForm").onsubmit = async ev => {
@@ -762,10 +763,11 @@ async function refreshLive() {
 }
 function tickClock() { $("clock").textContent = new Date().toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" }); }
 
-// Return the TV to the plant overview after a few minutes without anyone touching it.
+// Optional wall-display mode (open the page with ?kiosk): return to the overview after a few idle minutes.
+const KIOSK = new URLSearchParams(location.search).has("kiosk");
 ["pointerdown", "keydown", "wheel"].forEach(e => document.addEventListener(e, () => S.lastTouch = Date.now(), { passive: true }));
 setInterval(() => {
-  if (Date.now() - S.lastTouch > IDLE_RESET_MS && (S.selected || !$("view-map").classList.contains("active")) && !S.drawing && $("modal").hidden) {
+  if (KIOSK && Date.now() - S.lastTouch > IDLE_RESET_MS && (S.selected || !$("view-map").classList.contains("active")) && !S.drawing && $("modal").hidden) {
     showView("map"); select(null); fit();
   }
 }, 15000);
@@ -779,7 +781,8 @@ window.addEventListener("resize", () => { if (S.vb) fit(); });
   await loadAssets();
   fit();
   await refreshPlan();
-  renderPanel();
+  const linked = decodeURIComponent(location.hash.slice(1));   // shareable links, e.g. /#IMM-07
+  if (linked && S.byId[linked]) select(linked, { zoom: true }); else renderPanel();
   setInterval(refreshLive, LIVE_MS);
   setInterval(refreshPlan, PLAN_MS);
 })();

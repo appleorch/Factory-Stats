@@ -5,10 +5,10 @@
 ## Who touches what
 
 ```
-  Plant network (OT)                         |   Office / display network
+  Plant network (OT)                         |   Office network         
                                              |
   OPC server  --read-only user-->  +--------+|
-  CMS DB      --read-only views--> | BRIDGE ||--HTTPS POST (one port)-->  PLANT MAP SERVER  -->  TV / browsers
+  CMS DB      --read-only views--> | BRIDGE ||--HTTPS POST (one port)-->  PLANT MAP SERVER  -->  office browsers
   FunnelCloud --read-only token--> +--------+|                              (its own SQLite DB)
   CSV exports --read-only share--/           |
 ```
@@ -29,7 +29,7 @@
    - **FunnelCloud:** ask the vendor for an API token with read-only scope, or have FunnelCloud email or export a scheduled report to a folder.
    - **Exports:** if a system can export CSV on a schedule, write the exports to a share where the bridge account has read permission only.
 
-   With these accounts in place, a bug in the bridge can at worst send wrong numbers to the TV. It can't change anything in CMS, FunnelCloud or the OPC server.
+   With these accounts in place, a bug in the bridge can at worst send wrong numbers to the map. It can't change anything in CMS, FunnelCloud or the OPC server.
 
 2. **The bridge has no write code.** Each source only has a `poll()` method that reads:
    - The OPC source only calls `read_values()` on an allowlist of tags in the config file. It doesn't browse the address space or write tags.
@@ -41,7 +41,8 @@
 3. **One-way network path.** The bridge only makes outbound HTTPS requests to the plant map. Firewall rules:
    - Allow bridge host to OPC server, CMS DB and FunnelCloud (read ports only).
    - Allow bridge host to the plant map server on 443 or 8080.
-   - **Deny** everything from the plant map server or the display network to the OT network.
+   - Allow office PCs to the plant map server only.
+   - **Deny** everything from the plant map server or the office network to the OT network.
 
    If you need a hard guarantee for the OT network, put the bridge on the OT side and the plant map on the office side, with only the outbound HTTPS rule between them. Some plants use a hardware data diode here.
 
@@ -56,6 +57,6 @@
 - [ ] FunnelCloud token confirmed read-only with the vendor, or export to a folder set up
 - [ ] Bridge config reviewed: the tag list contains only tags you want shown
 - [ ] `python -m bridge.bridge --config bridge/config.yaml --dry-run --once` output checked
-- [ ] Firewall: bridge to plant map allowed, display network to OT denied
+- [ ] Firewall: bridge to plant map allowed, office network to OT denied
 - [ ] `PLANTMAP_INGEST_KEY`, `PLANTMAP_ADMIN_PIN` and `PLANTMAP_PLANNER_PIN` set to long random values and stored somewhere safe
 - [ ] Bridge runs as a service under its own low-privilege Windows or Linux account

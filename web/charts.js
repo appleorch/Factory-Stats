@@ -1,5 +1,5 @@
 /* Minimal dependency-free SVG line chart with min/max band and a touch/hover crosshair.
-   Kept local (no CDN) so the TV works on an isolated plant network. */
+   Kept local (no CDN) so it works on an isolated plant network. */
 (function () {
   const NS = "http://www.w3.org/2000/svg";
   const el = (tag, attrs = {}, parent) => {

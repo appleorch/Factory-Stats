@@ -1,7 +1,7 @@
 """Convert a DXF floor plan into an SVG background for the map.
 
 DWG is a closed format: export to DXF from AutoCAD (SAVEAS > DXF) or convert it
-with the free ODA File Converter first. Very large plans render faster on a TV
+with the free ODA File Converter first. Very large plans render faster in the browser
 if you hide layers you do not need (dimensions, text, hatching, furniture).
 """
 from __future__ import annotations

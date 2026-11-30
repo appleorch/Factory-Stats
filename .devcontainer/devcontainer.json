@@ -1,0 +1,10 @@
+{
+  "name": "Plant Map demo",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "postCreateCommand": "pip install -r requirements.txt",
+  "postAttachCommand": "python run_demo.py --no-browser",
+  "forwardPorts": [8080],
+  "portsAttributes": {
+    "8080": { "label": "Plant map", "onAutoForward": "openBrowser" }
+  }
+}
