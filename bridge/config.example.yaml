@@ -1,0 +1,91 @@
+# Copy to bridge/config.yaml and edit. Secrets come from environment variables, never from this file.
+#
+# Asset ids (IMM-07, RACK-A, SILO-1 ...) must match the ids you give machines and storage
+# areas when you draw them on the map.
+#
+# Metric names the plant map understands (anything else is still stored and charted):
+#   status            running | idle | setup | down | maintenance | offline   (common aliases are mapped)
+#   down_reason       text shown when a machine is down
+#   current_part      part number running now (must match the parts master)
+#   current_resin     resin grade loaded (must match parts master resin names)
+#   job_qty_remaining parts left on the current job (used by the planner)
+#   cycle_time_s, shot_count, good_parts, scrap_parts, oee, hopper_kg,
+#   melt_temp_c, mold_temp_c, injection_pressure_bar, cushion_mm
+#   occupied          for storage areas, if you track slots instead of part counts
+#   level_kg          for silos, if you read a level sensor instead of inventory
+
+plantmap_url: https://plantmap.yourplant.local     # the plant map server
+ingest_key_env: PLANTMAP_INGEST_KEY                # env var holding the shared ingest key
+interval_s: 5
+verify_tls: true
+
+sources:
+  # ---------------------------------------------------------------- OPC UA (machine status)
+  - type: opcua
+    name: opc
+    enabled: false
+    endpoint: opc.tcp://opc-server.plant.local:49320
+    username_env: PLANTMAP_OPC_USER          # a READ-ONLY OPC user
+    password_env: PLANTMAP_OPC_PASSWORD
+    # security: "Basic256Sha256,SignAndEncrypt,certs/bridge-cert.der,certs/bridge-key.pem"
+    tags:                                     # allowlist: only these nodes are ever read
+      - { node: "ns=2;s=Molding.IMM07.State",     asset: IMM-07, metric: status, map: { "0": idle, "1": running, "2": down, "3": setup } }
+      - { node: "ns=2;s=Molding.IMM07.CycleTime", asset: IMM-07, metric: cycle_time_s }
+      - { node: "ns=2;s=Molding.IMM07.ShotCount", asset: IMM-07, metric: shot_count }
+      - { node: "ns=2;s=Molding.IMM07.MeltTemp",  asset: IMM-07, metric: melt_temp_c }
+      - { node: "ns=2;s=Molding.IMM07.AlarmText", asset: IMM-07, metric: down_reason }
+
+  # ---------------------------------------------------------------- CMS via scheduled CSV export
+  - type: files
+    name: cms-jobs
+    enabled: false
+    folder: '\\fileserver\exports\cms'        # read-only share
+    pattern: "jobs_*.csv"
+    layout: wide                               # one row per machine
+    asset_field: Machine
+    asset_rename: { "Press 7": IMM-07, "Press 8": IMM-08 }
+    metrics:
+      current_part: PartNumber
+      current_resin: Material
+      job_qty_remaining: QtyRemaining
+      good_parts: QtyGoodShift
+
+  - type: files
+    name: cms-inventory
+    enabled: false
+    folder: '\\fileserver\exports\cms'
+    pattern: "inventory_*.csv"
+    kind: inventory
+    part_field: Item
+    location_field: Location
+    qty_field: OnHand
+    asset_rename: { "WH-A": RACK-A, "WH-B": RACK-B }
+
+  # ---------------------------------------------------------------- CMS straight from SQL (read-only views)
+  - type: sql
+    name: cms-resin
+    enabled: false
+    connection_env: PLANTMAP_CMS_ODBC          # e.g. "DRIVER={ODBC Driver 18 for SQL Server};SERVER=cms;DATABASE=CMS;UID=plantmap_ro;PWD=..."
+    query: SELECT Grade, StorageLocation, Kg FROM dbo.vw_plantmap_resin
+    kind: resin
+    resin_field: Grade
+    location_field: StorageLocation
+    kg_field: Kg
+
+  # ---------------------------------------------------------------- FunnelCloud REST API (GET only)
+  # Field names below are placeholders: check FunnelCloud's API docs or a sample response.
+  - type: http
+    name: funnelcloud
+    enabled: false
+    url: https://api.funnelcloud.example/v1/machines
+    token_env: PLANTMAP_FUNNELCLOUD_TOKEN     # a READ-ONLY token
+    items_path: data
+    layout: wide
+    asset_field: machineName
+    asset_rename: { "Press 7": IMM-07 }
+    metrics:
+      status: state
+      oee: oee
+      cycle_time_s: lastCycleSeconds
+    value_maps:
+      status: { RUNNING: running, DOWN: down, IDLE: idle, SETUP: setup }

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Plant Map</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="brand-mark"></span><span id="plantName">Plant Map</span></div>
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-view="map">Map</button>
+    <button class="tab" data-view="storage">Storage &amp; Resin</button>
+    <button class="tab" data-view="planning">Planning</button>
+  </nav>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Find a machine, area, rack, restroom..." autocomplete="off">
+    <div id="searchResults" class="search-results" hidden></div>
+  </div>
+  <div id="feed" class="feed" title="Live data feed"><span class="dot"></span><span id="feedText">Connecting</span></div>
+  <div id="clock" class="clock"></div>
+  <button id="lockBtn" class="icon-btn" title="Sign in to edit">Sign in</button>
+</header>
+
+<main>
+  <!-- MAP VIEW -->
+  <section id="view-map" class="view active">
+    <div class="map-wrap">
+      <div class="map-toolbar">
+        <div class="seg" id="mapMode">
+          <button data-mode="status" class="on">Machine status</button>
+          <button data-mode="storage">Storage fill</button>
+          <button data-mode="wayfinding">Wayfinding</button>
+        </div>
+        <div class="edit-tools" id="editTools" hidden>
+          <label class="btn">Upload plan (DXF/SVG/PNG)<input id="planFile" type="file" accept=".dxf,.svg,.png,.jpg,.jpeg,.webp" hidden></label>
+          <button class="btn" id="layersBtn">CAD layers</button>
+          <button class="btn" id="drawPoly">Draw outline</button>
+          <button class="btn" id="drawRect">Draw rectangle</button>
+          <button class="btn primary" id="finishDraw" hidden>Finish shape</button>
+          <button class="btn" id="cancelDraw" hidden>Cancel</button>
+          <span id="drawHint" class="hint"></span>
+        </div>
+      </div>
+      <svg id="map" class="map" xmlns="http://www.w3.org/2000/svg">
+        <g id="bgLayer"></g>
+        <g id="assetLayer"></g>
+        <g id="labelLayer"></g>
+        <g id="drawLayer"></g>
+      </svg>
+      <div class="map-empty" id="mapEmpty" hidden>
+        <h2>No floor plan yet</h2>
+        <p>Sign in with the admin PIN, then upload the plant layout as DXF (export from DWG), SVG or an image, and draw an outline around each machine and storage area.</p>
+      </div>
+      <div class="zoom">
+        <button id="zoomIn" aria-label="Zoom in">+</button>
+        <button id="zoomOut" aria-label="Zoom out">&minus;</button>
+        <button id="zoomFit" aria-label="Fit to screen">Fit</button>
+      </div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <aside class="panel" id="panel"></aside>
+  </section>
+
+  <!-- STORAGE VIEW -->
+  <section id="view-storage" class="view">
+    <div class="page">
+      <h2>Part &amp; dunnage storage</h2>
+      <div id="storageCards" class="cards"></div>
+      <h2>Resin</h2>
+      <div class="two-col">
+        <div><h3>Resin storage</h3><div id="resinCards" class="cards"></div></div>
+        <div><h3>Loaded in the presses</h3><table class="tbl" id="loadedResin"></table></div>
+      </div>
+      <h3>Resin on hand by grade</h3>
+      <table class="tbl" id="resinByGrade"></table>
+      <h2>Finished parts on hand</h2>
+      <table class="tbl" id="partsOnHand"></table>
+    </div>
+  </section>
+
+  <!-- PLANNING VIEW -->
+  <section id="view-planning" class="view">
+    <div class="page">
+      <div class="plan-head">
+        <h2>Concerns</h2>
+        <span class="muted" id="planGenerated"></span>
+      </div>
+      <div id="concerns" class="concerns"></div>
+
+      <h2>Required deliveries</h2>
+      <form id="orderForm" class="order-form">
+        <label>Part<select id="ofPart" required></select></label>
+        <label>Quantity<input id="ofQty" type="number" min="1" step="1" required></label>
+        <label>Delivery date<input id="ofDue" type="date" required></label>
+        <label>Customer<input id="ofCustomer" type="text" maxlength="120"></label>
+        <button class="btn primary" type="submit">Add delivery</button>
+        <span class="muted" id="ofHint">Planner or admin PIN needed to add or remove deliveries.</span>
+      </form>
+      <table class="tbl" id="ordersTbl"></table>
+
+      <h2>Machine schedule</h2>
+      <div id="gantt" class="gantt"></div>
+
+      <h2>Parts master <span class="muted small">(cycle time, cavities, resin, which machines can run it)</span></h2>
+      <table class="tbl" id="partsTbl"></table>
+      <button class="btn" id="addPart">Add part</button>
+    </div>
+  </section>
+</main>
+
+<div id="modal" class="modal" hidden><div class="modal-card" id="modalCard"></div></div>
+<div id="tooltip" class="tooltip" hidden></div>
+<div id="toast" class="toast" hidden></div>
+
+<script src="charts.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
